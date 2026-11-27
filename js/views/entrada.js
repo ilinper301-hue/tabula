@@ -65,6 +65,7 @@ function afterSignIn() {
   const check = async () => {
     const st = getSyncState();
     if (st.status !== 'synced' && st.status !== 'offline') return false;
+    if (!st.ajustesListos) return false;   // aún no han llegado los ajustes de la cuenta (¿ya hizo el asistente?)
     const { needsOnboarding } = await import('./bienvenida.js');
     if (needsOnboarding()) location.hash = '#/bienvenida';
     return true;

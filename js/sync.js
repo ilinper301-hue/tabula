@@ -29,7 +29,7 @@ let db = null;
 let unsubs = [];
 let conectado = false; // true cuando los cambios locales ya se envían a la nube
 let enEspera = null;    // usuario de Firebase que espera a que se resuelva un cambio de cuenta
-let state = { enabled: !!firebaseConfig, status: firebaseConfig ? 'loading' : 'off', user: null, error: null, cambioCuenta: null };
+let state = { enabled: !!firebaseConfig, status: firebaseConfig ? 'loading' : 'off', user: null, error: null, cambioCuenta: null, ajustesListos: false };
 const listeners = new Set();
 
 /** Estado actual: status = off | loading | signed-out | syncing | synced | offline | error */
@@ -266,6 +266,9 @@ async function attach(user) {
     putMany: (c, items) => { writeMany(items.map((it) => [docRef(c, it.id), clean(it)])).catch(onWriteError); },
   });
   conectado = true;
+  // Quien ya hizo o saltó el asistente en este dispositivo: la marca pasa a la cuenta
+  const ob = store.getSetting('onboarding', null) || {};
+  if ((ob.done || ob.skipped) && !store.getSetting('onboardingDone')) store.setSetting('onboardingDone', true);
 
   // Y cada cambio en la nube (de este u otros dispositivos) llega aquí
   for (const c of SYNC_COLLECTIONS) {
@@ -274,7 +277,10 @@ async function attach(user) {
       (e) => setState({ status: 'error', error: friendlyError(e) })));
   }
   unsubs.push(fb.fs.onSnapshot(settingsRef,
-    (snap) => { if (snap.exists()) store._applyRemoteSettings(snap.data()); },
+    (snap) => {
+      if (snap.exists()) store._applyRemoteSettings(snap.data());
+      if (!state.ajustesListos) setState({ ajustesListos: true });   // los ajustes de la cuenta ya están aplicados
+    },
     (e) => setState({ status: 'error', error: friendlyError(e) })));
   unsubs.push(fb.fs.onSnapshotsInSync(db, () => {
     if (state.status !== 'error') setState({ status: navigator.onLine ? 'synced' : 'offline' });
@@ -288,7 +294,7 @@ function detach() {
   unsubs.forEach((u) => { try { u(); } catch {} });
   unsubs = [];
   store._setRemote(null);
-  if (state.enabled) setState({ status: 'signed-out', user: null });
+  if (state.enabled) setState({ status: 'signed-out', user: null, ajustesListos: false });
   if (!auth || !auth.currentUser) enEspera = null;
 }
 

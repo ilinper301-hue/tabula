@@ -21,6 +21,7 @@ const STEPS = { 1: stepPerfil, 2: stepGrupo, 3: stepAlumnado, 4: stepHorario, [F
  * Quien ya tiene datos nunca es redirigida.
  */
 export function needsOnboarding() {
+  if (store.getSetting('onboardingDone')) return false;   // marca de la cuenta (viaja entre dispositivos)
   const ob = store.getSetting('onboarding', null) || {};
   if (ob.done || ob.skipped) return false;
   const ownSessions = new Set(Array.isArray(ob.sessionIds) ? ob.sessionIds : []);

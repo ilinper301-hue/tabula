@@ -18,7 +18,12 @@ export function loadState() {
     sessionIds: Array.isArray(raw.sessionIds) ? raw.sessionIds : [],
   };
 }
-export const saveState = (st) => store.setSetting('onboarding', { ...st });
+/** Marca de cuenta (ajuste sincronizado): una vez hecha o saltada, el asistente no vuelve a salir en ningún dispositivo. */
+export const ONBOARDING_DONE = 'onboardingDone';
+export function saveState(st) {
+  store.setSetting('onboarding', { ...st });
+  if ((st.done || st.skipped) && !store.getSetting(ONBOARDING_DONE)) store.setSetting(ONBOARDING_DONE, true);
+}
 
 // ---------- Borradores (solo esta pestaña): lo escrito y aún no confirmado sobrevive a una recarga ----------
 const DRAFT_KEY = 'tabula:onboarding-draft';

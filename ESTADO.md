@@ -3,7 +3,7 @@
 Documento vivo. **Cada chat que trabaje en Tabula lo lee al empezar y lo actualiza al terminar**
 (sección «Últimos cambios» arriba del todo, y «Pendiente» / «Problemas conocidos» si cambian).
 
-_Última actualización: 2026-11-18_
+_Última actualización: 2026-11-27_
 
 ## Resumen
 
@@ -13,6 +13,14 @@ con sesión de Google, en Firebase (proyecto `mis-apps-educativas`, compartido c
 Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
+
+- **2026-11-27 · Asistente de primer uso: solo una vez por cuenta**
+  - Antes «hecho/saltado» estaba solo en el dispositivo (`onboarding`, local), así que en cada dispositivo o tras cerrar
+    sesión volvía a salir. Ahora hay un ajuste sincronizado `onboardingDone` (sube a `meta/settings` de la cuenta):
+    lo guarda `saveState` al terminar o saltar; `needsOnboarding()` lo mira primero. Al iniciar sesión, un dispositivo que ya
+    lo había hecho sube la marca (`js/sync.js`), y `entrada.js` espera a `ajustesListos` (ajustes de la nube aplicados)
+    antes de decidir. Pruebas: `tests/bienvenida.test.mjs`. `sw.js` → `tabula-v56`.
+  - **A probar en el móvil:** entrar con tu cuenta en un dispositivo/navegador nuevo → no debe salir el asistente.
 
 - **2026-11-18 · Documentos: «Mover» a carpeta en la selección**
   - Nueva acción «Mover» en la barra de selección: hoja con las carpetas existentes (un toque mueve), «Carpeta nueva»
