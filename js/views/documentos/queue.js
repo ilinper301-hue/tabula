@@ -98,23 +98,25 @@ export function mountQueue(ctx) {
     const printable = canPrint(doc);
     const label = `Más opciones para «${doc.titulo}»`;
     const more = h('button', {
-      type: 'button', class: 'icon-btn dc-row-more', dataset: { key: `more-${it.id}` }, 'aria-label': label, title: 'Más opciones', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
+      type: 'button', class: 'icon-btn dc-row-more dc-qcard-more', dataset: { key: `more-${it.id}` }, 'aria-label': label, title: 'Más opciones', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       onclick: () => openMenu(more, rowMenu(it, doc, printed), { label }),
     }, icon('mas', 20));
-    return h('li', { class: `dc-row${printed ? ' is-done' : ''}` },
-      h('button', { type: 'button', class: 'dc-row-thumb', 'aria-label': `Ver la ficha de ${doc.titulo}`, tabindex: '-1', onclick: () => ctx.onOpen(doc.id) }, thumb(doc, { label: false, size: 20 })),
-      h('div', { class: 'dc-row-main' },
-        h('button', { type: 'button', class: 'dc-row-title', dataset: { key: `title-${it.id}` }, onclick: () => ctx.onOpen(doc.id) }, doc.titulo),
-        h('span', { class: 'dc-row-sub' }, itemSummary(it)),
-        h('span', { class: 'dc-row-chips' },
-          showDate ? h('span', { class: `chip ${it.fecha && it.fecha < todayISO() ? 't1' : 't5'}` }, icon('calendario', 12), dateLabel(it.fecha)) : null,
-          printed && it.impresoEn ? h('span', { class: 'chip t3' }, icon('check', 12), 'Impreso') : null,
-          g ? h('span', { class: `chip ${g.color || 't3'}` }, g.nombre) : null,
+    // Misma tarjeta que la biblioteca (miniatura grande), con los datos de la cola y su acción debajo
+    return h('li', { class: `dc-card dc-qcard${printed ? ' is-done' : ''}` },
+      h('button', { type: 'button', class: 'dc-card-open', dataset: { key: `title-${it.id}` }, 'aria-label': `Ver la ficha de ${doc.titulo}`, onclick: () => ctx.onOpen(doc.id) },
+        thumb(doc),
+        h('span', { class: 'dc-card-body' },
+          h('span', { class: 'dc-card-title' }, doc.titulo || 'Sin título'),
+          h('span', { class: 'dc-card-meta' }, itemSummary(it)),
+          h('span', { class: 'dc-row-chips' },
+            showDate ? h('span', { class: `chip ${it.fecha && it.fecha < todayISO() ? 't1' : 't5'}` }, icon('calendario', 12), dateLabel(it.fecha)) : null,
+            printed && it.impresoEn ? h('span', { class: 'chip t3' }, icon('check', 12), 'Impreso') : null,
+            g ? h('span', { class: `chip ${g.color || 't3'}` }, g.nombre) : null),
           it.nota ? h('span', { class: 'dc-row-note' }, it.nota) : null)),
       printed ? null
-        : printable
+        : h('div', { class: 'dc-qcard-foot' }, printable
           ? h('button', { type: 'button', class: 'btn btn-sm dc-row-act', dataset: { key: `act-${it.id}` }, 'aria-label': doc.charta ? `Imprimir «${doc.titulo}» en Charta` : `Imprimir «${doc.titulo}»`, onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await printItem(it); } finally { b.disabled = false; } } }, icon('printer', 16), 'Imprimir')
-          : h('button', { type: 'button', class: 'btn btn-sm dc-row-act', dataset: { key: `act-${it.id}` }, 'aria-label': `Abrir «${doc.titulo}»`, onclick: () => openDoc(doc) }, icon('external', 16), 'Abrir'),
+          : h('button', { type: 'button', class: 'btn btn-sm dc-row-act', dataset: { key: `act-${it.id}` }, 'aria-label': `Abrir «${doc.titulo}»`, onclick: () => openDoc(doc) }, icon('external', 16), 'Abrir')),
       more);
   }
 
@@ -122,7 +124,7 @@ export function mountQueue(ctx) {
     if (!items.length) return null;
     return h('section', { class: `dc-section ${cls}`, 'aria-label': title },
       h('h2', { class: `section-label${cls === 'alert' ? ' alert' : ''}` }, title, h('span', { class: 'dc-section-n' }, String(items.length)), sub ? h('span', { class: 'dc-section-sub' }, sub) : null),
-      h('ul', { class: 'dc-rows' }, ...items.map((it) => row(it, byId, { showDate, printed }))));
+      h('ul', { class: 'dc-grid dc-qgrid' }, ...items.map((it) => row(it, byId, { showDate, printed }))));
   }
 
   function paint() {

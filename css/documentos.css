@@ -129,32 +129,24 @@
 .dc-section { margin-bottom: 26px; }
 .dc-section .section-label { display: flex; align-items: center; gap: 8px; }
 .dc-section-n { font-weight: 500; letter-spacing: 0; color: var(--muted); background: var(--hover); border-radius: 999px; padding: 1px 8px; font-size: 11.5px; }
-.dc-section.alert .dc-rows { border-color: var(--accent-line); }
 .dc-section.alert .dc-section-n { background: var(--accent-soft); color: var(--accent-text); }
-.dc-rows { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
-.dc-row {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; grid-template-areas: "thumb main act more";
-  align-items: center; column-gap: 12px; row-gap: 6px; padding: 12px 6px 12px 14px;
-}
-.dc-row + .dc-row { border-top: 1px solid var(--divider); }
-.dc-row.is-done .dc-row-title, .dc-row.is-done .dc-row-sub { color: var(--muted); }
-.dc-row-thumb {
-  grid-area: thumb; align-self: start; width: 44px; height: 58px; padding: 0; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; cursor: pointer; background: var(--surface-2);
-}
-.dc-row-thumb .dc-thumb { aspect-ratio: auto; height: 100%; border: none; gap: 0; }
-.dc-row-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.dc-row-title {
-  background: none; border: none; padding: 0; margin: 0; text-align: left; font-weight: 500; cursor: pointer; color: var(--text);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;
-}
-.dc-row-title:hover { color: var(--accent-text); }
-.dc-row-sub { font-size: 13px; color: var(--muted); }
-.dc-row-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* Cola «Para imprimir»: las mismas tarjetas que la biblioteca */
+.dc-qgrid { list-style: none; margin: 0; padding: 0; }
+.dc-section.alert .dc-qcard { border-color: var(--accent-line); }
+.dc-qcard { display: flex; flex-direction: column; }
+.dc-qcard-foot { margin-top: auto; }
+.dc-qcard.is-done .dc-card-title, .dc-qcard.is-done .dc-card-meta { color: var(--muted); }
+.dc-qcard.is-done .dc-thumb { opacity: .6; }
+.dc-row-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
 .dc-row-chips:empty { display: none; }
 .dc-row-chips .chip .icon { width: 12px; height: 12px; }
 .dc-row-note { font-size: 12.5px; color: var(--text-2); font-style: italic; }
-.dc-row-act { grid-area: act; }
-.dc-row-more { grid-area: more; }
+.dc-qcard-foot { padding: 0 12px 12px; }
+.dc-qcard-foot .dc-row-act { width: 100%; justify-content: center; }
+.dc-qcard-more {
+  position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-sm);
+}
 
 /* ---------- Ficha del documento ---------- */
 .dc-detail { display: flex; flex-direction: column; }
@@ -285,9 +277,6 @@
   .dc-summary { padding: 14px 16px; }
   .dc-summary > .btn, .dc-summary .dc-actions { width: 100%; }
   .dc-summary .dc-actions .btn { flex: 1; }
-  .dc-row { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "thumb main more" "thumb act more"; }
-  .dc-row-act { justify-self: start; }
-  .dc-row-more { align-self: start; }
   .dc-preview { height: 190px; }
   .dc-drop-card { padding: 32px 28px; }
 }

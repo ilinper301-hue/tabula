@@ -14,6 +14,14 @@ Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
 
+- **2026-12-01 · Documentos: «Para imprimir» con tarjetas como la biblioteca**
+  - La cola deja de ser una lista con miniaturas pequeñas: cada documento es una tarjeta igual que en Biblioteca (miniatura
+    grande, título, copias/caras/color, fecha y grupo, nota), con «⋯» arriba a la derecha y el botón «Imprimir»/«Abrir» abajo.
+    Se mantienen las secciones (Atrasados, Hoy, Mañana…) y «Imprimir lo de hoy».
+  - Archivos: `js/views/documentos/queue.js`, `css/documentos.css` (fuera los estilos `.dc-rows`/`.dc-row`; nuevos `.dc-qcard*`).
+    `sw.js` → `tabula-v59`. Probado en Chrome sin cabeza a 360 y 390 px.
+  - **A probar en el móvil:** pestaña «Para imprimir»: ver las tarjetas, imprimir una y usar «⋯».
+
 - **2026-12-01 · Tareas: carpetas**
   - Fila de carpetas bajo la caja de captura: «Todas», una píldora por carpeta (con sus pendientes) y «+ Carpeta».
     Al abrir una carpeta, el título pasa a ser su nombre, las pestañas Hoy/Próximas/Todas solo muestran sus tareas y lo que
