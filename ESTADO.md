@@ -3,7 +3,7 @@
 Documento vivo. **Cada chat que trabaje en Tabula lo lee al empezar y lo actualiza al terminar**
 (sección «Últimos cambios» arriba del todo, y «Pendiente» / «Problemas conocidos» si cambian).
 
-_Última actualización: 2026-11-27_
+_Última actualización: 2026-12-01_
 
 ## Resumen
 
@@ -13,6 +13,20 @@ con sesión de Google, en Firebase (proyecto `mis-apps-educativas`, compartido c
 Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
+
+- **2026-12-01 · Documentos: «Mostrar en Fori»**
+  - En la ficha de un documento («⋯ → Mostrar en Fori») y en la selección (botón «Fori», en el orden elegido). Abre Fori en otra
+    pestaña y cada página llega como página de la pizarra para escribir encima. Vale para PDF, imágenes, fichas HTML y fichas de
+    Charta; Word, hojas, presentaciones y enlaces no (la opción sale desactivada con la explicación).
+  - Una sola ficha de Charta va por Charta (`?ficha=ID` / `?comp=…`) y llega con «Solución». Lo demás: Tabula lo guarda en su
+    IndexedDB `tabula-afori` y abre `../Fori/?tabula=docs` (contrato en `ECOSISTEMA.md`). Las fichas HTML se dibujan en un lienzo
+    (`js/fori-raster.js`: fondos, bordes, texto, listas, imágenes y SVG; sin sombras ni degradados) y se cortan en A4 sin partir
+    líneas ni cajas (`cortesFicha`). Las de Charta van como SVG con sus fuentes dentro.
+  - Archivos: `js/fori-model.js` (lógica pura, `tests/fori.test.mjs`), `js/fori.js`, `js/fori-raster.js`, icono `pizarra`;
+    en Fori, `src/js/05j-tabula-docs.js` (+ `pdfToPages` en `05d-insertar.js`). Probado en Chrome con imagen, ficha larga y
+    Charta real; el PDF no (pdf.js necesita conexión). `sw.js` → `tabula-v57`.
+  - **A probar en el móvil/PDI:** Tabula y Fori en el **mismo navegador** (por ejemplo, Tabula abierto en la PDI): un PDF,
+    una ficha de Claude y una de Charta, solos y seleccionando varios.
 
 - **2026-11-27 · Asistente de primer uso: solo una vez por cuenta**
   - Antes «hecho/saltado» estaba solo en el dispositivo (`onboarding`, local), así que en cada dispositivo o tras cerrar
@@ -182,6 +196,7 @@ Módulos y estructura: ver `README.md`.
     agotar la memoria del móvil. Escribirla y leerla por partes (streams). *Opus.*
   - Cifrado opcional de la copia con contraseña, reutilizando `js/codigos-crypto.js`. *Opus o Sonnet.*
 - «Imprimir juntos»: no probado aún en iPad/iPhone ni con impresora real. Con fichas de Charta hace falta que Charta esté publicada en `../Charta/dist/` (mismo origen); sin conexión la primera vez puede tardar o fallar con un aviso. Se imprimen con la letra y opciones guardadas, sin variantes A/B ni nombres: para eso, imprimir desde Charta.
+- «Mostrar en Fori»: copiar `ECOSISTEMA.md` (nuevo puente Tabula → Fori) a Lectori, Barri, Calculi y Charta. Solo funciona en el mismo navegador; entre el móvil y la PDI haría falta la nube (como la fase 4). *Sonnet / Opus.*
 - App con QR para que el profesorado envíe evidencias de STEAM 4.0 y lleguen a Tabula (idea del usuario).
 
 ## Problemas conocidos

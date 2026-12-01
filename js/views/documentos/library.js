@@ -13,6 +13,7 @@ import { pendingFileIds, uploadPending, onPendingChange } from '../../files.js';
 import { cloud, onSyncChange } from '../../sync.js';
 import { canCombine } from '../../combine-model.js';
 import { openCombineSheet } from './combine.js';
+import { mostrarEnFori, canSendFori, FORI_NO } from '../../fori.js';
 import { deleteDocsWithUndo } from './detail.js';
 
 export const libState = { q: '', carpeta: '', etiqueta: '', kind: '', groupId: '', favoritos: false, sort: DEFAULT_SORT };
@@ -142,6 +143,12 @@ export function mountLibrary(ctx) {
       enabled: (docs) => docs.length > 0,
       title: () => 'Mover a una carpeta',
       run: (docs) => openMoveSheet(docs),
+    },
+    {
+      id: 'fori', icon: 'pizarra', label: 'Fori', className: 'btn-ghost',
+      enabled: (docs) => docs.some(canSendFori),
+      title: (docs) => (docs.length && !docs.some(canSendFori) ? FORI_NO : 'Mostrar en Fori (pizarra), en este orden'),
+      run: (docs) => { mostrarEnFori(docs).then((ok) => ok && setSelecting(false)); },
     },
     {
       id: 'delete', icon: 'trash', label: 'Eliminar', className: 'btn-ghost btn-danger',

@@ -5,6 +5,7 @@ import { kindOf, canPrint, KINDS, facets, parseTags, queueItemsOf } from '../../
 import { deleteFile } from '../../files.js';
 import { AREAS, areaShort, getGroups, getGroup } from '../../school.js';
 import { openMenu, joinMenuItems } from '../../ui-kit.js';
+import { mostrarEnFori, canSendFori } from '../../fori.js';
 import { thumb, metaLine, printDoc, openDoc, downloadDoc, getDoc, plural } from './common.js';
 import { openScheduleSheet } from './schedule.js';
 
@@ -122,6 +123,9 @@ export function openDocDetail(docId, { onClose } = {}) {
     // «Abrir» solo cuando no es ya la acción principal
     printable && !isCharta && !isLink ? { icon: 'external', label: 'Abrir', desc: 'Ver el archivo', run: () => openDoc(docNow()) } : null,
     !isLink && !isCharta ? { icon: 'download', label: 'Descargar', run: () => downloadDoc(docNow()) } : null,
+    canSendFori(first)
+      ? { icon: 'pizarra', label: 'Mostrar en Fori', desc: 'En la pizarra, para escribir encima', run: () => { save.flush(); mostrarEnFori([docNow()]); } }
+      : { icon: 'pizarra', label: 'Mostrar en Fori', desc: 'Solo PDF, imágenes y fichas', disabled: true },
     // Copia traída de Drive: el original sigue allí
     !isLink && !isCharta && first.driveId && first.enlace ? { icon: 'drive', label: 'Ver en Drive', href: first.enlace, external: true } : null,
     '-',
