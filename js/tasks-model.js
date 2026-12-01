@@ -2,11 +2,28 @@
 import { store, uid } from './store.js';
 import { asistenteChip } from './asistente-mark.js';
 import { urlAbrirFicha, urlCrearFicha } from './charta.js';
+import { normalizeFolders, addFolder, folderOf } from './tasks-folders.js';
 import {
   h, icon, toast, openSheet, todayISO, addDaysISO, relativeDay, toISO, tagClass,
 } from './ui.js';
 
 const COL = 'tasks';
+const FOLDERS = 'taskFolders';
+
+/* ======================================================================
+   Carpetas (ajuste sincronizado; lógica pura en tasks-folders.js)
+   ====================================================================== */
+
+/** Carpetas de tareas [{ id, nombre }] en orden de creación. */
+export const getFolders = () => normalizeFolders(store.getSetting(FOLDERS, []));
+export const saveFolders = (list) => store.setSetting(FOLDERS, normalizeFolders(list));
+
+/** Crea (o reutiliza si ya existe con ese nombre) una carpeta. Devuelve { folder, existed }. */
+export function createFolder(nombre) {
+  const r = addFolder(getFolders(), nombre, uid());
+  if (r.folder && !r.existed) saveFolders(r.folders);
+  return r;
+}
 
 /* ======================================================================
    Análisis de lenguaje natural («corregir dictado mañana #lengua !»)
@@ -135,7 +152,7 @@ export function parseQuickInput(text, today = new Date()) {
 /** Crea una tarea rellenando los valores por defecto. */
 export function createTask(fields = {}) {
   return store.add(COL, {
-    title: '', notes: '', due: null, time: null, priority: 0, tags: [], subtasks: [],
+    title: '', notes: '', due: null, time: null, priority: 0, tags: [], subtasks: [], carpetaId: null,
     done: false, doneAt: null,
     ...fields,
   });
@@ -187,7 +204,7 @@ export function allTags() {
    Fila de tarea (reutilizada en «Hoy»)
    ====================================================================== */
 
-export function taskRow(task, { compact = false, showDate = true } = {}) {
+export function taskRow(task, { compact = false, showDate = true, showFolder = true } = {}) {
   const overdue = isOverdue(task);
   const subs = task.subtasks || [];
   const subsDone = subs.filter((s) => s.done).length;
@@ -202,6 +219,8 @@ export function taskRow(task, { compact = false, showDate = true } = {}) {
   if (subs.length) {
     meta.push(h('span', { class: 'task-subs', title: `${subsDone} de ${subs.length} subtareas` }, icon('check', 13), `${subsDone}/${subs.length}`));
   }
+  const carpeta = showFolder ? folderOf(getFolders(), task) : null;
+  if (carpeta) meta.push(h('span', { class: 'task-folder', title: `Carpeta: ${carpeta.nombre}` }, icon('folder', 13), h('span', { class: 'sr-only' }, 'Carpeta: '), carpeta.nombre));
   (task.tags || []).forEach((t) => meta.push(h('span', { class: `chip ${tagClass(t)}` }, t)));
   const mark = asistenteChip(task);
   if (mark) meta.push(mark);
@@ -268,6 +287,19 @@ function openForm(sheetTitle, task, prefill = {}) {
   const time = h('input', { class: 'input', id: 'te-time', type: 'time', value: base.time || '' });
   const setDue = (v) => { due.value = v || ''; };
 
+  // --- Carpeta: desplegable con las existentes y «Carpeta nueva…» (abre un campo para el nombre)
+  const NUEVA = '__nueva__';
+  const folders = getFolders();
+  const current = folderOf(folders, base)?.id || '';
+  const folderSel = h('select', { class: 'input', id: 'te-folder',
+    onchange: () => { newFolder.hidden = folderSel.value !== NUEVA; if (!newFolder.hidden) newFolder.focus(); } },
+    h('option', { value: '' }, 'Sin carpeta'),
+    folders.map((f) => h('option', { value: f.id }, f.nombre)),
+    h('option', { value: NUEVA }, 'Carpeta nueva…'));
+  folderSel.value = current;
+  const newFolder = h('input', { class: 'input te-folder-new', id: 'te-folder-new', type: 'text', maxlength: 40, autocomplete: 'off',
+    placeholder: 'Nombre de la carpeta', 'aria-label': 'Nombre de la carpeta nueva', hidden: true });
+
   const prio = h('button', {
     type: 'button', class: 'btn prio-toggle', 'aria-pressed': String(!!priority),
     onclick: () => { priority = priority ? 0 : 1; prio.setAttribute('aria-pressed', String(!!priority)); },
@@ -320,8 +352,15 @@ function openForm(sheetTitle, task, prefill = {}) {
     if (!t) { title.focus(); title.setAttribute('aria-invalid', 'true'); toast('Escribe un título para la tarea'); return; }
     const pending = subInput.value.trim();
     if (pending) subtasks.push({ id: uid(), title: pending, done: false });
+    let carpetaId = folderSel.value || null;
+    if (carpetaId === NUEVA) {
+      const r = createFolder(newFolder.value);
+      if (!r.folder) { newFolder.focus(); toast('Escribe el nombre de la carpeta'); return; }
+      carpetaId = r.folder.id;
+    }
     const data = {
       title: t,
+      carpetaId,
       notes: notes.value.trim(),
       due: due.value || null,
       time: time.value || null,
@@ -347,6 +386,7 @@ function openForm(sheetTitle, task, prefill = {}) {
     h('div', { class: 'te-row2' },
       h('div', { class: 'field' }, h('label', { for: 'te-time' }, 'Hora'), time),
       h('div', { class: 'field' }, h('span', { class: 'field-label' }, 'Prioridad'), prio)),
+    h('div', { class: 'field' }, h('label', { for: 'te-folder' }, 'Carpeta'), folderSel, newFolder),
     h('div', { class: 'field' },
       h('label', { for: 'te-tags' }, 'Etiquetas (separadas por comas)'), tagsInput, tagsPreview),
     h('div', { class: 'field' },

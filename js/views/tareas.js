@@ -1,8 +1,12 @@
 // Tabula · vista «Tareas»
 import { store } from '../store.js';
-import { h, icon, todayISO, diffDays, fromISO, toISO, DIAS, MESES, toast } from '../ui.js';
+import { h, icon, todayISO, diffDays, fromISO, toISO, DIAS, MESES, toast, openSheet } from '../ui.js';
 import { pageHead } from '../ui-kit.js';
-import { parseQuickInput, createTask, sortTasks, allTags, isOverdue, taskRow } from '../tasks-model.js';
+import {
+  parseQuickInput, createTask, sortTasks, allTags, isOverdue, taskRow,
+  getFolders, saveFolders, createFolder,
+} from '../tasks-model.js';
+import { renameFolder, removeFolder, tasksInFolder, pendingByFolder } from '../tasks-folders.js';
 
 const VISTAS = [['hoy', 'Hoy'], ['proximas', 'Próximas'], ['todas', 'Todas']];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -34,28 +38,106 @@ function addedMessage(t) {
   return m;
 }
 
+/** Hoja con un campo de nombre (crear o renombrar carpeta). onSave(nombre) devuelve true para cerrar. */
+function folderNameSheet(title, { value = '', action = 'Crear', onSave }) {
+  const input = h('input', { class: 'input', id: 'tf-name', type: 'text', value, maxlength: 40, autocomplete: 'off',
+    enterkeyhint: 'done', placeholder: 'Lengua, Matemáticas, Reuniones…' });
+  let close = () => {};
+  const save = (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) { input.focus(); toast('Escribe un nombre para la carpeta'); return; }
+    if (onSave(input.value)) close();
+    else input.focus();
+  };
+  const form = h('form', { class: 'tf-form', novalidate: true, onsubmit: save },
+    h('div', { class: 'field' }, h('label', { for: 'tf-name' }, 'Nombre'), input),
+    h('div', { class: 'te-foot' }, h('span'), h('button', { type: 'submit', class: 'btn btn-primary' }, action)));
+  close = openSheet(title, form);
+  setTimeout(() => { input.focus(); input.select(); }, 60);
+}
+
 export function render(container, params = new URLSearchParams()) {
   const vista = VISTAS.some(([k]) => k === params.get('vista')) ? params.get('vista') : 'hoy';
   const tagFilter = (params.get('tag') || '').toLowerCase() || null;
   const asisFilter = params.get('asistente') === '1';
+  const folderParam = params.get('carpeta') || null;
+  /** Carpeta abierta (null si no hay o ya no existe). Se recalcula al pintar por si cambia en otro dispositivo. */
+  const currentFolder = () => (folderParam && getFolders().find((f) => f.id === folderParam)) || null;
 
-  /** Cambia vista/etiqueta a través del hash (el router vuelve a pintar). */
+  /** Cambia vista/etiqueta/carpeta a través del hash (el router vuelve a pintar). */
   const go = (patch) => {
     const p = new URLSearchParams();
     const v = patch.vista ?? vista;
     const tg = 'tag' in patch ? patch.tag : tagFilter;
     const as = 'asistente' in patch ? patch.asistente : asisFilter;
+    const cf = 'carpeta' in patch ? patch.carpeta : folderParam;
     p.set('vista', v);
+    if (cf) p.set('carpeta', cf);
     if (tg) p.set('tag', tg);
     if (as) p.set('asistente', '1');
     location.hash = `#/tareas?${p}`;
   };
 
+  // ---- Carpetas: crear, renombrar, eliminar
+  const newFolder = () => folderNameSheet('Nueva carpeta', {
+    onSave: (nombre) => {
+      const r = createFolder(nombre);
+      if (!r.folder) return false;
+      toast(r.existed ? `Ya tenías la carpeta «${r.folder.nombre}»` : `Carpeta «${r.folder.nombre}» creada`);
+      go({ carpeta: r.folder.id, tag: null });
+      return true;
+    },
+  });
+  const renameCurrent = () => {
+    const f = currentFolder();
+    if (!f) return;
+    folderNameSheet('Renombrar carpeta', {
+      value: f.nombre, action: 'Guardar',
+      onSave: (nombre) => {
+        const r = renameFolder(getFolders(), f.id, nombre);
+        if (!r.ok) { toast(r.reason === 'existe' ? 'Ya hay una carpeta con ese nombre' : 'No se pudo renombrar'); return false; }
+        saveFolders(r.folders);
+        return true;
+      },
+    });
+  };
+  const deleteCurrent = () => {
+    const f = currentFolder();
+    if (!f) return;
+    const n = tasksInFolder(store.list('tasks'), f.id).length;
+    let close = () => {};
+    const run = () => {
+      const before = getFolders();
+      const moved = tasksInFolder(store.list('tasks'), f.id).map((t) => t.id);
+      moved.forEach((id) => store.update('tasks', id, { carpetaId: null }));
+      saveFolders(removeFolder(before, f.id));
+      close();
+      go({ carpeta: null });
+      toast(`Carpeta «${f.nombre}» eliminada`, {
+        label: 'Deshacer',
+        run: () => {
+          // Vuelve a su sitio (si mientras tanto se creó otra igual, se conserva la lista actual y se añade).
+          const now = getFolders();
+          saveFolders(now.some((x) => x.id === f.id) ? now : [...now, f]);
+          moved.forEach((id) => { if (store.get('tasks', id)) store.update('tasks', id, { carpetaId: f.id }); });
+          go({ carpeta: f.id });
+        },
+      });
+    };
+    close = openSheet(`Eliminar «${f.nombre}»`, h('div', { class: 'tf-form' },
+      h('p', { class: 'muted' }, n
+        ? `Las ${n === 1 ? 'tarea' : `${n} tareas`} de esta carpeta no se borran: ${n === 1 ? 'pasa' : 'pasan'} a «Sin carpeta».`
+        : 'La carpeta está vacía.'),
+      h('div', { class: 'te-foot' }, h('button', { type: 'button', class: 'btn', onclick: () => close() }, 'Cancelar'),
+        h('button', { type: 'button', class: 'btn btn-danger', id: 'tf-delete', onclick: run }, icon('trash', 16), 'Eliminar carpeta'))));
+  };
+
   // ---- Cabecera (estática: el composer conserva el foco al re-renderizar la lista)
   const eyebrow = h('span');
+  const startFolder = currentFolder();
   const input = h('input', {
     type: 'text', id: 'tareas-quick', autocomplete: 'off', enterkeyhint: 'done',
-    placeholder: 'Nueva tarea… ej. «corregir dictado mañana #lengua»',
+    placeholder: startFolder ? `Nueva tarea en ${startFolder.nombre}…` : 'Nueva tarea… ej. «corregir dictado mañana #lengua»',
     'aria-label': 'Nueva tarea',
   });
   const add = () => {
@@ -64,6 +146,9 @@ export function render(container, params = new URLSearchParams()) {
     const p = parseQuickInput(text);
     // Con un filtro de etiqueta activo, la nueva tarea la hereda para que no «desaparezca».
     if (tagFilter && !p.tags.includes(tagFilter)) p.tags.push(tagFilter);
+    // Dentro de una carpeta, la tarea nueva va a esa carpeta.
+    const f = currentFolder();
+    if (f) p.carpetaId = f.id;
     const task = createTask(p);
     input.value = '';
     toast(addedMessage(task));
@@ -88,25 +173,63 @@ export function render(container, params = new URLSearchParams()) {
 
   const panel = h('div', { id: 'tareas-panel', role: 'tabpanel', 'aria-labelledby': `tab-${vista}`, class: 'tareas-panel' });
 
+  const head = pageHead({
+    eyebrow, title: startFolder ? startFolder.nombre : 'Tareas',
+    menu: () => {
+      const f = currentFolder();
+      return [
+        { icon: 'folder', label: 'Nueva carpeta', run: newFolder },
+        f ? { icon: 'edit', label: 'Renombrar carpeta', run: renameCurrent } : null,
+        f ? { icon: 'trash', label: 'Eliminar carpeta', danger: true, run: deleteCurrent } : null,
+      ].filter(Boolean);
+    },
+  });
+  const titleEl = head.querySelector('h1');
+  const folderRow = h('div', { class: 'tf-row', role: 'group', 'aria-label': 'Carpetas' });
+
   container.replaceChildren(h('div', { class: 'tareas-view' },
-    pageHead({ eyebrow, title: 'Tareas' }),
+    head,
     composer,
+    folderRow,
     tabs, panel));
 
   // ---- Parte dinámica: etiquetas + listas
+  let showFolder = true;
   function group(label, tasks, { alert = false, showDate = true } = {}) {
     return h('section', { class: 'tareas-group' },
       h('h2', { class: `section-label${alert ? ' alert' : ''}` }, label),
-      h('ul', { class: 'task-list' }, tasks.map((t) => taskRow(t, { showDate }))));
+      h('ul', { class: 'task-list' }, tasks.map((t) => taskRow(t, { showDate, showFolder }))));
+  }
+
+  /** Fila de carpetas: «Todas», una píldora por carpeta (con sus pendientes) y «+ Carpeta». */
+  function paintFolders(all, folder) {
+    const folders = getFolders();
+    const counts = pendingByFolder(folders, all);
+    const pill = (label, on, onclick, extra = {}) => h('button', {
+      type: 'button', class: `tag-toggle tf-pill${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick, ...extra,
+    }, label);
+    folderRow.replaceChildren(...[
+      folders.length ? pill('Todas', !folder, () => go({ carpeta: null }), { id: 'tf-todas' }) : null,
+      folders.map((f) => pill([icon('folder', 15), h('span', {}, f.nombre),
+        counts.get(f.id) ? h('span', { class: 'tf-count' }, String(counts.get(f.id)), h('span', { class: 'sr-only' }, ' pendientes')) : null],
+      folder?.id === f.id, () => go({ carpeta: folder?.id === f.id ? null : f.id }), { dataset: { carpeta: f.id } })),
+      h('button', { type: 'button', class: 'tag-toggle tf-pill tf-add', id: 'tf-nueva', onclick: newFolder,
+        'aria-label': 'Nueva carpeta' }, icon('plus', 15), folders.length ? 'Carpeta' : 'Nueva carpeta'),
+    ].flat().filter(Boolean));
   }
 
   function paint() {
     const today = todayISO();
+    const folder = currentFolder();
     const all = store.list('tasks');
+    paintFolders(all, folder);
+    titleEl.textContent = folder ? folder.nombre : 'Tareas';
+    showFolder = !folder;
+    const inScope = folder ? all.filter((t) => t.carpetaId === folder.id) : all;
     const tags = allTags();
     const byTag = (t) => (!tagFilter || (t.tags || []).includes(tagFilter)) && (!asisFilter || !!t.asistente);
-    const anyAsis = asisFilter || all.some((t) => t.asistente);
-    const visible = all.filter(byTag);
+    const anyAsis = asisFilter || inScope.some((t) => t.asistente);
+    const visible = inScope.filter(byTag);
     const pending = visible.filter((t) => !t.done);
     const overdue = pending.filter(isOverdue);
 
@@ -162,6 +285,11 @@ export function render(container, params = new URLSearchParams()) {
     }
     if (asisFilter && !tagFilter) { emptyTitle = 'Sin tareas del asistente'; emptyHint = 'Quita el filtro para ver el resto.'; }
     if (tagFilter) { emptyTitle = `Sin tareas con #${tagFilter}`; emptyHint = 'Quita el filtro para ver el resto.'; }
+    else if (folder && !inScope.some((t) => !t.done)) {
+      emptyTitle = `«${folder.nombre}» está vacía`;
+      emptyHint = 'Escribe arriba y la tarea se guardará en esta carpeta.';
+      emptyIcon = 'folder';
+    }
 
     const main = groups.length
       ? h('div', { class: 'card tareas-card' }, groups)
@@ -173,7 +301,7 @@ export function render(container, params = new URLSearchParams()) {
     done.sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
     let completed = null;
     if (done.length) {
-      const list = h('ul', { class: 'task-list', id: 'tareas-done', hidden: !completedOpen }, done.map((t) => taskRow(t, { compact: true })));
+      const list = h('ul', { class: 'task-list', id: 'tareas-done', hidden: !completedOpen }, done.map((t) => taskRow(t, { compact: true, showFolder })));
       const toggle = h('button', {
         type: 'button', class: 'completed-toggle', 'aria-expanded': String(completedOpen), 'aria-controls': 'tareas-done',
         onclick: () => {
@@ -190,6 +318,12 @@ export function render(container, params = new URLSearchParams()) {
 
   paint();
   const unsub = store.subscribe('tasks', paint);
+  // Las carpetas viven en los ajustes (pueden cambiar desde otro dispositivo).
+  let lastFolders = JSON.stringify(getFolders());
+  const unsubSet = store.subscribe('settings', () => {
+    const now = JSON.stringify(getFolders());
+    if (now !== lastFolders) { lastFolders = now; paint(); }
+  });
 
   // Atajo «n»: enfoca la caja de captura cuando no se está escribiendo.
   const onKey = (e) => {
@@ -202,5 +336,5 @@ export function render(container, params = new URLSearchParams()) {
   };
   document.addEventListener('keydown', onKey);
 
-  return () => { unsub(); document.removeEventListener('keydown', onKey); };
+  return () => { unsub(); unsubSet(); document.removeEventListener('keydown', onKey); };
 }

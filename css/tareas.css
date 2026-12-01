@@ -19,6 +19,23 @@
 .tag-toggle:hover { background: var(--hover); }
 .tag-toggle.on, .tag-toggle[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); font-weight: 550; }
 
+/* Carpetas */
+.tf-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: var(--s-4); }
+@media (max-width: 680px) {
+  .tf-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -18px; padding-inline: 18px; }
+  .tf-row::-webkit-scrollbar { display: none; }
+  .tf-row > * { flex-shrink: 0; }
+}
+.tf-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; }
+.tf-pill > span:not(.tf-count) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--hover); color: var(--text-2); font-size: 12px; font-weight: 550; text-align: center; }
+.tf-pill.on .tf-count { background: var(--surface); color: var(--accent-text); }
+.tf-add { border-style: dashed; color: var(--muted); }
+.task-meta > .task-folder { color: var(--text-2); }
+.te-folder-new { margin-top: 8px; }
+.te-folder-new[hidden] { display: none; }
+.tf-form .muted { margin: 0 0 var(--s-4); }
+
 /* Listas */
 .tareas-card { padding: 16px 22px; }
 .tareas-group + .tareas-group { margin-top: 18px; }

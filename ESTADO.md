@@ -14,6 +14,19 @@ Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
 
+- **2026-12-01 · Tareas: carpetas**
+  - Fila de carpetas bajo la caja de captura: «Todas», una píldora por carpeta (con sus pendientes) y «+ Carpeta».
+    Al abrir una carpeta, el título pasa a ser su nombre, las pestañas Hoy/Próximas/Todas solo muestran sus tareas y lo que
+    se escribe arriba se guarda en ella. «⋯»: Nueva carpeta, Renombrar y Eliminar (las tareas no se borran: pasan a
+    «Sin carpeta»; toast con «Deshacer»). En el editor de la tarea, campo «Carpeta» (con «Carpeta nueva…»). Fuera de la
+    carpeta (y en «Hoy»), cada tarea lleva un indicador con el nombre de su carpeta.
+  - Datos: ajuste sincronizado `taskFolders` = `[{ id, nombre }]`; cada tarea guarda `carpetaId`. Nombres sin duplicar
+    (mayúsculas/tildes). Una tarea cuya carpeta ya no existe cuenta como «sin carpeta». URL `#/tareas?carpeta=ID`.
+  - Archivos: `js/tasks-folders.js` (lógica pura, `tests/tareas-carpetas.test.mjs`), `js/tasks-model.js`, `js/views/tareas.js`,
+    `css/tareas.css`. `sw.js` → `tabula-v58`. **Sin probar en navegador** (no se pudo abrir Chrome sin cabeza en este chat).
+  - **A probar en el móvil:** crear «Lengua», escribir una tarea dentro, mover otra desde su editor, renombrar y eliminar
+    (con «Deshacer»); comprobar que las carpetas aparecen en otro dispositivo con la misma cuenta.
+
 - **2026-12-01 · Documentos: «Mostrar en Fori»**
   - En la ficha de un documento («⋯ → Mostrar en Fori») y en la selección (botón «Fori», en el orden elegido). Abre Fori en otra
     pestaña y cada página llega como página de la pizarra para escribir encima. Vale para PDF, imágenes, fichas HTML y fichas de
@@ -197,6 +210,7 @@ Módulos y estructura: ver `README.md`.
   - Cifrado opcional de la copia con contraseña, reutilizando `js/codigos-crypto.js`. *Opus o Sonnet.*
 - «Imprimir juntos»: no probado aún en iPad/iPhone ni con impresora real. Con fichas de Charta hace falta que Charta esté publicada en `../Charta/dist/` (mismo origen); sin conexión la primera vez puede tardar o fallar con un aviso. Se imprimen con la letra y opciones guardadas, sin variantes A/B ni nombres: para eso, imprimir desde Charta.
 - «Mostrar en Fori»: copiar `ECOSISTEMA.md` (nuevo puente Tabula → Fori) a Lectori, Barri, Calculi y Charta. Solo funciona en el mismo navegador; entre el móvil y la PDI haría falta la nube (como la fase 4). *Sonnet / Opus.*
+- Tareas → carpetas: mover varias tareas a la vez (selección como en Documentos), reordenar carpetas y buscar por carpeta. *Sonnet.*
 - App con QR para que el profesorado envíe evidencias de STEAM 4.0 y lleguen a Tabula (idea del usuario).
 
 ## Problemas conocidos
