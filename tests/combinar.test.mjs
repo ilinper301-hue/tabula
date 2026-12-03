@@ -73,3 +73,9 @@ test('Charta fase 1: «Mis frases» una vez en la composición → en cada activ
   const vieja = chartaOpciones({ actividades: [{ tipo: 'escritura.frase', params: { misFrases: fr } }] });
   assert.deepEqual(vieja.opciones.paginas[0].actividades[0].params.misFrases, fr);
 });
+
+test('Charta: «más ejercicios» (cantidad) se respeta al imprimir juntos', () => {
+  const act = { tipo: 'mates.sumas', params: {} };
+  assert.equal(chartaOpciones({ actividades: [act], cantidad: 'mas' }).opciones.cantidad, 'mas');
+  assert.equal('cantidad' in chartaOpciones({ actividades: [act] }).opciones, false);
+});

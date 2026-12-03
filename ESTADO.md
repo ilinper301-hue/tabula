@@ -3,7 +3,7 @@
 Documento vivo. **Cada chat que trabaje en Tabula lo lee al empezar y lo actualiza al terminar**
 (sección «Últimos cambios» arriba del todo, y «Pendiente» / «Problemas conocidos» si cambian).
 
-_Última actualización: 2026-12-01_
+_Última actualización: 2026-12-03_
 
 ## Resumen
 
@@ -13,6 +13,16 @@ con sesión de Google, en Firebase (proyecto `mis-apps-educativas`, compartido c
 Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
+
+- **2026-12-03 · «Para imprimir»: seleccionar e imprimir juntos · Charta respeta «más ejercicios»**
+  - La cola ya tiene selección como la biblioteca: pulsación larga en una tarjeta (o «⋯ → Seleccionar» estando en esa
+    pestaña), se tocan los demás en orden y la barra ofrece «Impresos» (marcar) e «Imprimir juntos». Tras imprimir, pregunta
+    si marcarlos como impresos. Archivos: `js/views/documentos/queue.js`, `js/views/documentos.js`.
+  - Fichas de Charta en «Imprimir juntos» (y Fori): `chartaOpciones()` no pasaba `cantidad: 'mas'` («más ejercicios»),
+    así que salían menos ejercicios que en Charta. Ahora coincide con `opcionesDeComp` de Charta (test de contrato de Charta OK).
+    Prueba nueva en `tests/combinar.test.mjs`. `sw.js` → `tabula-v60`. **Sin probar en navegador** (Chrome sin cabeza no permitido en este chat).
+  - **A probar en el móvil:** en «Para imprimir», mantener pulsada una tarjeta, tocar otra e «Imprimir juntos»; y una ficha
+    de Charta con «más ejercicios» impresa junto a otra (debe salir igual que en Charta).
 
 - **2026-12-01 · Documentos: «Para imprimir» con tarjetas como la biblioteca**
   - La cola deja de ser una lista con miniaturas pequeñas: cada documento es una tarjeta igual que en Biblioteca (miniatura

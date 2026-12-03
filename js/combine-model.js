@@ -34,6 +34,8 @@ export function chartaOpciones(comp) {
     semilla, bn,
     opciones: {
       paginas, variantes: 1,
+      // «Cantidad: más ejercicios» de Charta (sin esto salían menos ejercicios que en la ficha original)
+      ...(comp.cantidad === 'mas' ? { cantidad: 'mas' } : {}),
       ...(comp.titulo ? { titulo: String(comp.titulo) } : {}),
       presentacion: { color: !bn, ...(comp.fuente && comp.fuente !== 'andika' ? { fuente: comp.fuente } : {}), ...(comp.grande ? { letraGrande: true } : {}), ...(comp.facil ? { lecturaFacil: true } : {}) },
     },

@@ -1,16 +1,18 @@
 // Tabula · Documentos · pestaña «Para imprimir» (cola de impresión)
 import { store } from '../../store.js';
 import { h, icon, toast, todayISO } from '../../ui.js';
-import { queueSections, dueNow, sheetsCount, canPrint } from '../../documents.js';
+import { queueSections, dueNow, sheetsCount, canPrint, toggleOrdered } from '../../documents.js';
 import { isLectivo } from '../../planning.js';
 import { getGroup } from '../../school.js';
 import { thumb, docsById, itemSummary, printItem, markPrinted, removeItemWithUndo, printDoc, getDoc, plural, weekdayLong, dateLabel, openDoc } from './common.js';
 import { openScheduleSheet } from './schedule.js';
-import { printTodayPlan } from '../../combine-model.js';
+import { printTodayPlan, canCombine } from '../../combine-model.js';
 import { openCombineSheet } from './combine.js';
 import { openMenu, openActionSheet } from '../../ui-kit.js';
 
-let confirmIds = []; // elementos recién impresos en bloque, pendientes de «marcar como impresos»
+let confirmIds = [];
+const LONG_PRESS_MS = 500;
+const MOVE_TOLERANCE = 10; // px: si el dedo se mueve más, es desplazamiento y no pulsación larga // elementos recién impresos en bloque, pendientes de «marcar como impresos»
 
 export const lectivo = () => { const ev = store.list('events'); return (d) => isLectivo(d, ev); };
 
@@ -23,6 +25,83 @@ export function liveQueue() {
 export function mountQueue(ctx) {
   const root = h('div', { class: 'dc-queue' });
   let busy = false;
+
+  // ---------- Selección (pulsación larga o «⋯ → Seleccionar»), como en la biblioteca ----------
+  // Se guardan los elementos de la cola en el orden de los toques (= orden de impresión).
+  let sel = null;
+  let suppressClick = false;
+  let lastPointer = 'mouse';
+  const selText = h('span', { class: 'dc-selbar-text', 'aria-live': 'polite' });
+  const selActions = h('div', { class: 'dc-selbar-actions' });
+  const selBar = h('div', { class: 'dc-selbar', role: 'region', 'aria-label': 'Selección de documentos', hidden: true },
+    h('div', { class: 'dc-selbar-top' },
+      h('button', { type: 'button', class: 'icon-btn dc-selbar-close', 'aria-label': 'Salir de la selección', title: 'Salir de la selección', onclick: () => setSelecting(false, { focus: true }) }, icon('x', 20)),
+      selText),
+    selActions);
+
+  const selItems = () => { const q = liveQueue(); return (sel || []).map((id) => q.find((i) => i.id === id)).filter(Boolean); };
+  const selDocs = (items) => { const byId = docsById(); return [...new Set(items.map((i) => i.documentoId))].map((id) => byId[id]).filter(Boolean); };
+
+  const SEL_ACTIONS = [
+    {
+      id: 'done', icon: 'check', label: 'Impresos', className: 'btn-ghost',
+      enabled: (items) => items.some((i) => i.estado !== 'impreso'),
+      title: () => 'Marcar como impresos',
+      run: (items) => { const ids = items.filter((i) => i.estado !== 'impreso').map((i) => i.id); setSelecting(false); markAll(ids); },
+    },
+    {
+      id: 'print', icon: 'printer', label: 'Imprimir juntos', className: 'btn-primary',
+      enabled: (items) => selDocs(items).some(canCombine),
+      title: (items) => (items.length && !selDocs(items).some(canCombine) ? 'Solo se pueden imprimir juntos PDF, imágenes, fichas y fichas de Charta' : null),
+      run: (items) => {
+        const pend = items.filter((i) => i.estado !== 'impreso').map((i) => i.id);
+        openCombineSheet(selDocs(items).map((d) => d.id), { onPrinted: () => { confirmIds = pend; setSelecting(false); } });
+      },
+    },
+  ];
+
+  function setSelecting(on, { first = null, focus = false } = {}) {
+    sel = on ? (first ? [first] : []) : null;
+    paintSel(); paint();
+    if (on && focus) (root.querySelector(first ? `[data-key="title-${first}"]` : '.dc-card-open') || selBar.querySelector('button'))?.focus();
+    if (!on && focus) root.querySelector('.dc-card-open')?.focus();
+  }
+
+  function paintSel() {
+    selBar.hidden = !sel;
+    root.classList.toggle('is-selecting', !!sel);
+    if (!sel) return;
+    const items = selItems();
+    const n = items.length;
+    selText.textContent = n ? `${n} ${n === 1 ? 'seleccionado' : 'seleccionados'}` : 'Toca los documentos en el orden en que quieras imprimirlos';
+    selActions.replaceChildren(...SEL_ACTIONS.map((a) => h('button', {
+      type: 'button', class: `btn ${a.className || ''}`, disabled: !a.enabled(items), title: a.title ? a.title(items) : null, dataset: { act: a.id },
+      onclick: () => a.run(selItems()),
+    }, icon(a.icon, 16), a.label)));
+  }
+
+  function toggleSel(it) { sel = toggleOrdered(sel, it.id); paintSel(); paint(); }
+
+  function bindLongPress(card, it) {
+    let timer = null, sx = 0, sy = 0;
+    const cancel = () => { clearTimeout(timer); timer = null; card.classList.remove('is-pressing'); };
+    card.addEventListener('pointerdown', (e) => {
+      lastPointer = e.pointerType || 'mouse';
+      suppressClick = false;
+      if (sel || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('.dc-qcard-more, .dc-qcard-foot')) return;
+      sx = e.clientX; sy = e.clientY;
+      card.classList.add('is-pressing');
+      timer = setTimeout(() => {
+        timer = null; card.classList.remove('is-pressing');
+        suppressClick = true;
+        try { navigator.vibrate && navigator.vibrate(12); } catch {}
+        setSelecting(true, { first: it.id, focus: true });
+      }, LONG_PRESS_MS);
+    });
+    card.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > MOVE_TOLERANCE) cancel(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => card.addEventListener(ev, cancel));
+    card.addEventListener('contextmenu', (e) => { if (lastPointer !== 'mouse' || suppressClick) e.preventDefault(); });
+  }
 
   /** «Imprimir lo de hoy»: con un solo documento imprime directamente; con varios combinables pregunta cómo. */
   function printToday() {
@@ -101,9 +180,18 @@ export function mountQueue(ctx) {
       type: 'button', class: 'icon-btn dc-row-more dc-qcard-more', dataset: { key: `more-${it.id}` }, 'aria-label': label, title: 'Más opciones', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
       onclick: () => openMenu(more, rowMenu(it, doc, printed), { label }),
     }, icon('mas', 20));
+    const pos = sel ? sel.indexOf(it.id) : -1;
     // Misma tarjeta que la biblioteca (miniatura grande), con los datos de la cola y su acción debajo
-    return h('li', { class: `dc-card dc-qcard${printed ? ' is-done' : ''}` },
-      h('button', { type: 'button', class: 'dc-card-open', dataset: { key: `title-${it.id}` }, 'aria-label': `Ver la ficha de ${doc.titulo}`, onclick: () => ctx.onOpen(doc.id) },
+    const card = h('li', { class: `dc-card dc-qcard${printed ? ' is-done' : ''}${pos >= 0 ? ' is-sel' : ''}` },
+      h('button', {
+        type: 'button', class: 'dc-card-open', dataset: { key: `title-${it.id}` },
+        'aria-label': sel ? `${pos >= 0 ? `Quitar de la selección (n.º ${pos + 1})` : 'Seleccionar'}: ${doc.titulo}` : `Ver la ficha de ${doc.titulo}`,
+        'aria-pressed': sel ? String(pos >= 0) : null,
+        onclick: () => {
+          if (suppressClick) { suppressClick = false; return; }
+          if (sel) toggleSel(it); else ctx.onOpen(doc.id);
+        },
+      },
         thumb(doc),
         h('span', { class: 'dc-card-body' },
           h('span', { class: 'dc-card-title' }, doc.titulo || 'Sin título'),
@@ -113,11 +201,13 @@ export function mountQueue(ctx) {
             printed && it.impresoEn ? h('span', { class: 'chip t3' }, icon('check', 12), 'Impreso') : null,
             g ? h('span', { class: `chip ${g.color || 't3'}` }, g.nombre) : null),
           it.nota ? h('span', { class: 'dc-row-note' }, it.nota) : null)),
-      printed ? null
+      printed || sel ? null
         : h('div', { class: 'dc-qcard-foot' }, printable
           ? h('button', { type: 'button', class: 'btn btn-sm dc-row-act', dataset: { key: `act-${it.id}` }, 'aria-label': doc.charta ? `Imprimir «${doc.titulo}» en Charta` : `Imprimir «${doc.titulo}»`, onclick: async (e) => { const b = e.currentTarget; b.disabled = true; try { await printItem(it); } finally { b.disabled = false; } } }, icon('printer', 16), 'Imprimir')
           : h('button', { type: 'button', class: 'btn btn-sm dc-row-act', dataset: { key: `act-${it.id}` }, 'aria-label': `Abrir «${doc.titulo}»`, onclick: () => openDoc(doc) }, icon('external', 16), 'Abrir')),
-      more);
+      sel ? h('span', { class: 'dc-selmark', 'aria-hidden': 'true' }, pos >= 0 ? String(pos + 1) : '') : more);
+    bindLongPress(card, it);
+    return card;
   }
 
   function section(title, items, byId, { cls = '', showDate = false, printed = false, sub = '' } = {}) {
@@ -191,7 +281,20 @@ export function mountQueue(ctx) {
     return t.toLocaleDateString('sv-SE') === iso ? 'Mañana' : weekdayLong(iso);
   }
 
+  // Escape sale de la selección (si no hay una hoja o un menú abiertos encima)
+  const onKey = (e) => {
+    if (e.key !== 'Escape' || !sel || document.querySelector('.overlay, .menu')) return;
+    e.preventDefault(); setSelecting(false, { focus: true });
+  };
+  document.addEventListener('keydown', onKey);
+
+  const repaint = () => { if (sel) { const live = new Set(liveQueue().map((i) => i.id)); sel = sel.filter((id) => live.has(id)); } paint(); paintSel(); };
+  const el = h('div', { class: 'dc-queue-wrap' }, root, selBar);
   paint();
-  const unsub = ['impresiones', 'documentos', 'groups'].map((c) => store.subscribe(c, paint));
-  return { el: root, destroy: () => unsub.forEach((u) => u()) };
+  const unsub = ['impresiones', 'documentos', 'groups'].map((c) => store.subscribe(c, repaint));
+  return {
+    el,
+    select: () => { if (liveQueue().length) setSelecting(true, { focus: true }); else toast('No hay documentos en la cola'); },
+    destroy: () => { unsub.forEach((u) => u()); document.removeEventListener('keydown', onKey); },
+  };
 }

@@ -48,7 +48,7 @@ export function render(container, params = new URLSearchParams()) {
     { icon: 'sparkle', label: 'Crear ficha (Charta)', desc: 'Diseña una ficha nueva en Charta y vuelve con ella', run: createCharta },
     { icon: 'clipboard', label: 'Pegar de Claude', desc: 'Una ficha que te ha preparado Claude', run: pasteClaude },
   ], { className: 'dc-add-sheet' });
-  const startSelect = () => { if (tab !== 'biblioteca') showTab('biblioteca'); mounted && mounted.select && mounted.select(); };
+  const startSelect = () => { mounted && mounted.select && mounted.select(); };
 
   const openDoc = (id) => { setHash({ tab: tab === 'imprimir' ? 'imprimir' : '', doc: id }); openDocDetail(id, { onClose: () => setHash({ tab: tab === 'imprimir' ? 'imprimir' : '' }) }); };
 
@@ -89,7 +89,7 @@ export function render(container, params = new URLSearchParams()) {
       eyebrow: 'Fichas, exámenes y recursos', title: 'Documentos', className: 'dc-head',
       primary: { label: 'Añadir', icon: 'plus', run: openAdd, ariaLabel: 'Añadir documentos' },
       menu: () => [
-        { icon: 'tareas', label: 'Seleccionar', desc: 'Varios documentos, para imprimirlos juntos o eliminarlos', run: startSelect, disabled: !store.list('documentos').length },
+        { icon: 'tareas', label: 'Seleccionar', desc: 'Varios documentos, para imprimirlos juntos o eliminarlos', run: startSelect, disabled: tab === 'imprimir' ? !liveQueue().length : !store.list('documentos').length },
       ],
     }),
     tabs, status, panel);
