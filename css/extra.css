@@ -200,8 +200,11 @@
 
 /* ---------- Pantalla de entrada (sin sesión) ---------- */
 body.has-entrada { overflow: hidden; }
-.entrada { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: grid; place-items: center; padding: 24px 16px; overflow-y: auto; }
-.en-card { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.entrada { position: fixed; inset: 0; z-index: 90; background: linear-gradient(var(--accent-soft), var(--bg) 60%); display: grid; place-items: safe center; padding: 24px 16px; overflow-y: auto; }
+.en-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  padding: clamp(18px, 5vw, 36px); box-shadow: var(--shadow-md);
+  width: 100%; max-width: 460px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
 .en-title { font-family: var(--font-serif, Georgia, serif); font-weight: 500; font-size: 28px; line-height: 1.2; margin: 18px 0 0; }
 .en-lead { margin: 0; color: var(--muted); font-size: 16px; }
 .en-google { width: 100%; display: flex; justify-content: center; margin-top: 10px; }
@@ -210,7 +213,7 @@ body.has-entrada { overflow: hidden; }
 .en-perks { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; text-align: left; font-size: 14px; color: var(--muted); }
 .en-perks li { display: flex; gap: 8px; align-items: flex-start; }
 .en-perks .icon { flex-shrink: 0; margin-top: 2px; color: var(--accent-text); }
-.en-skip { margin-top: 18px; }
+.en-skip { margin-top: 4px; min-height: 44px; white-space: normal; }
 .en-note { margin: 0; font-size: 13px; color: var(--muted); max-width: 340px; }
 
 /* ---------- Códigos ---------- */
@@ -247,7 +250,8 @@ body.has-entrada { overflow: hidden; }
 /* «Ahora»: lo que toca, en grande */
 .hy-now-slot:not(:empty) { margin-bottom: 34px; }
 .hy-now { padding: 22px 24px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); }
-.hy-now.is-live { background: var(--accent-soft); border-color: var(--accent-line); }
+.hy-now { box-shadow: var(--shadow-sm); }
+.hy-now.is-live { background: linear-gradient(110deg, var(--accent-soft), var(--surface)); border-color: var(--accent-line); box-shadow: inset 4px 0 var(--accent); }
 .hy-now-when { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--accent-text); }
 .hy-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
 .hy-now-title { font-family: var(--font-serif); font-size: 32px; line-height: 1.15; font-weight: 500; margin: 8px 0 4px; }
@@ -257,15 +261,21 @@ body.has-entrada { overflow: hidden; }
 .hy-now-actions .btn { text-decoration: none; }
 .hy-now-done { color: var(--accent-text); }
 
-/* Secciones sin tarjeta: título pequeño, espacio y líneas finas */
-.hy-grid { gap: 40px; }
-.hy-grid .today-col { gap: 34px; }
+/* Separar el horario de las acciones sin restar ancho a las filas en móvil. */
+.hy-sec { padding: 12px 16px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.hy-sec .hy-sec-title { color: var(--text-2); letter-spacing: .06em; }
+.hy .sched-row.is-past { opacity: 1; color: var(--text-2); }
+.hy .sched-time { font-weight: 550; }
+.hy .sched-row:not(.is-now) { border-radius: 0; }
+.hy .sched-row + .sched-row:not(.is-now) { border-top-color: var(--divider); }
+.hy-grid { gap: 20px; }
+.hy-grid .today-col { gap: 18px; }
 .hy-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--divider); }
 .hy-sec-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .hy-quiet { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
 .hy-quiet a { color: var(--accent-text); }
 .hy .sched-row { min-height: 46px; padding: 6px 8px; }
-.hy .sched-row.is-now { background: transparent; border-color: transparent; }
+.hy .sched-row.is-now { background: var(--accent-soft); border-color: var(--accent-line); }
 .hy .sched-row.is-now .sched-title, .hy .sched-row.is-now .sched-time { color: var(--accent-text); }
 .hy .su-hoy-foot { border-top: 0; margin-top: 4px; padding-top: 0; }
 
@@ -275,7 +285,9 @@ body.has-entrada { overflow: hidden; }
   .hy-now { padding: 18px; }
   .hy-now-title { font-size: 28px; }
   .hy-now-slot:not(:empty) { margin-bottom: 28px; }
-  .hy-grid { gap: 30px; }
+  .hy-grid { gap: 16px; }
+  .hy-sec { margin-inline: -6px; padding: 10px 10px 12px; }
+  .hy .sched-row { padding-inline: 2px; }
 }
 @media (max-width: 680px) {
   .hy-grid .today-col:last-child { order: -1; }   /* en el móvil, las tareas antes que el horario */

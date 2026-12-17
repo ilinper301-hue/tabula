@@ -3,7 +3,7 @@
 Documento vivo. **Cada chat que trabaje en Tabula lo lee al empezar y lo actualiza al terminar**
 (sección «Últimos cambios» arriba del todo, y «Pendiente» / «Problemas conocidos» si cambian).
 
-_Última actualización: 2026-12-03_
+_Última actualización: 2026-12-17_
 
 ## Resumen
 
@@ -13,6 +13,11 @@ con sesión de Google, en Firebase (proyecto `mis-apps-educativas`, compartido c
 Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
+
+- **2026-12-17 · Bienvenida y diseño**. Solo se abre automáticamente con cuenta si Firebase confirma
+  un alta nueva. Se descartan rutas antiguas y al salir se limpia la preferencia de invitado.
+  Cambios en `js/sync.js`, `js/app.js` y vistas de entrada y bienvenida. Pruebas con Firebase simulado
+  en `tests/acceso.py`. Entrada, Hoy, Más y navegación en `css/app.css` y `css/extra.css`. Caché v61.
 
 - **2026-12-03 · «Para imprimir»: seleccionar e imprimir juntos · Charta respeta «más ejercicios»**
   - La cola ya tiene selección como la biblioteca: pulsación larga en una tarjeta (o «⋯ → Seleccionar» estando en esa

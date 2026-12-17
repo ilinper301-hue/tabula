@@ -19,11 +19,11 @@ export function showEntrada() {
   const el = h('div', { class: 'entrada', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'en-title' },
     h('div', { class: 'en-card' },
       logoLockup({ size: 44 }),
-      h('h1', { class: 'en-title', id: 'en-title' }, 'Inicia sesión para empezar'),
-      h('p', { class: 'en-lead' }, 'Tus datos se guardan en tu cuenta y los tienes en el móvil, la tableta y el ordenador.'),
+      h('h1', { class: 'en-title', id: 'en-title' }, 'Entra en Tabula'),
+      h('p', { class: 'en-lead' }, 'Tu horario, tus tareas y tu cuaderno en el móvil, la tableta y el ordenador.'),
       btnSlot, errBox,
       h('ul', { class: 'en-perks' },
-        [['lock', 'Solo tú ves tus datos: nadie más tiene acceso.'], ['download', 'Si cambias de dispositivo, lo recuperas todo al entrar.']]
+        [['lock', 'Puedes proteger el acceso con un PIN.'], ['download', 'Recupera tus datos sincronizados en otro dispositivo.']]
           .map(([ic, t]) => h('li', {}, icon(ic, 16), h('span', {}, t)))),
       h('button', { type: 'button', class: 'btn btn-ghost en-skip', id: 'en-sin-cuenta', onclick: () => {
         try { localStorage.setItem(SIN_CUENTA, '1'); } catch {}
@@ -42,7 +42,7 @@ export function showEntrada() {
     }, { disabled: loading, label: loading && busy ? 'Conectando…' : 'Iniciar sesión con Google' }));
     errBox.textContent = error || (st.status === 'error' ? st.error || '' : '');
     errBox.hidden = !errBox.textContent;
-    if (st.user) { close(); afterSignIn(); }
+    if (st.user) close();
   }
 
   let off = null;
@@ -60,16 +60,23 @@ async function firstUse() {
   if (needsOnboarding()) location.hash = '#/bienvenida';
 }
 
-/** Tras iniciar sesión: si la cuenta es nueva (no llega nada de la nube), se ofrece la bienvenida. */
-function afterSignIn() {
-  const check = async () => {
+/** El resultado de Google puede llegar antes o después del primer aviso de sincronización. */
+export function welcomeNewAccount(uid, open) {
+  let linked = false;
+  const check = () => {
     const st = getSyncState();
-    if (st.status !== 'synced' && st.status !== 'offline') return false;
-    if (!st.ajustesListos) return false;   // aún no han llegado los ajustes de la cuenta (¿ya hizo el asistente?)
-    const { needsOnboarding } = await import('./bienvenida.js');
-    if (needsOnboarding()) location.hash = '#/bienvenida';
-    return true;
+    if (!st.user) {
+      if (linked) off();
+      return;
+    }
+    if (st.user.uid !== uid) return off();
+    linked = true;
+    if (!st.ajustesListos || !['synced', 'offline'].includes(st.status)) return;
+    off();
+    import('./bienvenida.js').then(({ needsOnboarding }) => {
+      if (getSyncState().user?.uid === uid && needsOnboarding()) open(uid);
+    });
   };
-  const off = onSyncChange(async () => { if (await check()) off(); });
-  setTimeout(() => off(), 20000);
+  const off = onSyncChange(check);
+  check();
 }

@@ -26,13 +26,13 @@ export function stepPerfil(ctx) {
     field('¿Cómo te llamas?', nombre, 'Así te saludaremos cada mañana en Hoy.'),
     field('Centro (opcional)', centro),
     // Quien ya usa Tabula en otro dispositivo no necesita el asistente: entra y recupera sus datos
-    getSyncState().enabled ? h('div', { class: 'bv-signin' },
+    getSyncState().enabled && !getSyncState().user ? h('div', { class: 'bv-signin' },
       h('span', {}, '¿Ya usas Tabula en otro dispositivo?'),
       googleButton(async () => {
         try {
           await signIn();
           store.setSetting('onboarding', { ...(store.getSetting('onboarding', {}) || {}), skipped: true });
-          location.hash = '#/hoy';
+          location.replace('#/hoy');
         } catch {}
       })) : null,
     h('button', { type: 'submit', class: 'sr-only', tabindex: '-1' }, 'Siguiente'));

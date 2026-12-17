@@ -70,8 +70,17 @@ async function loadSdk() {
   return { app, auth: authMod, fs };
 }
 
+// Solo el resultado de un acceso explícito distingue un alta de una sesión recuperada.
+let onNewAccount;
+function checkRegistration(result) {
+  if (result && fb.auth.getAdditionalUserInfo(result)?.isNewUser === true) {
+    onNewAccount?.(result.user.uid);
+  }
+}
+
 /** Arranca la sincronización si hay configuración. Seguro de llamar siempre. */
-export async function initSync() {
+export async function initSync(onRegistration) {
+  onNewAccount = onRegistration;
   if (!firebaseConfig) { setState({ status: 'off' }); return; }
   try {
     fb = await loadSdk();
@@ -91,7 +100,7 @@ export async function initSync() {
   }
   auth = fb.auth.getAuth(app);
   auth.languageCode = 'es';
-  try { await fb.auth.getRedirectResult(auth); } catch (e) { setState({ error: friendlyError(e) }); }
+  try { checkRegistration(await fb.auth.getRedirectResult(auth)); } catch (e) { setState({ error: friendlyError(e) }); }
 
   fb.auth.onAuthStateChanged(auth, (user) => {
     if (user) attach(user).catch((e) => setState({ status: 'error', error: friendlyError(e) }));
@@ -111,7 +120,7 @@ export async function signIn() {
   provider.setCustomParameters({ prompt: 'select_account' });
   setState({ error: null });
   try {
-    await fb.auth.signInWithPopup(auth, provider);
+    checkRegistration(await fb.auth.signInWithPopup(auth, provider));
   } catch (e) {
     const code = e.code || '';
     if (code.includes('popup-blocked') || code.includes('operation-not-supported')) {
@@ -156,6 +165,8 @@ export async function signOutAndClear({ forzar = false, antesDeBorrar = null } =
   detach();
   await fb.auth.signOut(auth);
   await store._clearLocal();
+  // La elección de invitado no forma parte del almacén que se acaba de borrar.
+  try { localStorage.removeItem('tabula.sinCuenta'); } catch {}
   try { await (await import('./files.js')).clearLocalFiles(); } catch {}
   // Se recarga para vaciar también la caché interna de Firestore
   try { await fb.fs.terminate(db); await fb.fs.clearIndexedDbPersistence(db); } catch {}
@@ -188,7 +199,7 @@ export async function resolverCambioCuenta(borrar) {
 
 async function attach(user) {
   detach();
-  setState({ status: 'syncing', error: null, cambioCuenta: null, user: { name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' } });
+  setState({ status: 'syncing', error: null, cambioCuenta: null, user: { uid: user.uid, name: user.displayName || '', email: user.email || '', photo: user.photoURL || '' } });
 
   const base = [...ROOT, user.uid];
   const colRef = (c) => fb.fs.collection(db, ...base, c);

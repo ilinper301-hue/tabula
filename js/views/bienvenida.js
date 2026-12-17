@@ -48,8 +48,8 @@ export function render(container) {
     saveState(st);
     paint();
   };
-  const toToday = () => { st.done = true; saveState(st); clearDrafts(); location.hash = '#/hoy'; };
-  const skipAll = () => { st.skipped = true; saveState(st); clearDrafts(); location.hash = '#/hoy'; };
+  const toToday = () => { st.done = true; saveState(st); clearDrafts(); location.replace('#/hoy'); };
+  const skipAll = () => { st.skipped = true; saveState(st); clearDrafts(); location.replace('#/hoy'); };
 
   function paint() {
     // Sin grupo no tienen sentido los pasos de alumnado y horario

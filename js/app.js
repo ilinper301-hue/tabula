@@ -142,7 +142,14 @@ function placeholder(route) {
   };
 }
 
+// Una ruta guardada o el botón Atrás no deben reabrir el asistente de una cuenta.
+let welcomeUid = null;
 async function navigate() {
+  const account = store.getSetting('syncUid');
+  if (parseHash().id === 'bienvenida' && (account ? account !== welcomeUid : entrada.needsEntrada())) {
+    history.replaceState(null, '', '#/hoy');
+  }
+  welcomeUid = null;
   const { id, params } = parseHash();
   const route = ALL.find((r) => r.id === id);
 
@@ -280,7 +287,11 @@ if (accion) {
   }
 }
 onSyncChange(() => renderNav(parseHash().id));
-initSync();
+function openWelcome(uid) {
+  welcomeUid = uid;
+  location.hash = '#/bienvenida';
+}
+initSync((uid) => entrada.welcomeNewAccount(uid, openWelcome));
 
 // Acceso de asistente (solo hace algo si se ha activado en Ajustes)
 import('./asistente.js').then((m) => m.initAssistant()).catch(() => {});

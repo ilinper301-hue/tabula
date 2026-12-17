@@ -19,7 +19,7 @@ export function render(container) {
   // --- Captura rápida ---
   const input = h('input', {
     id: 'hoy-captura', type: 'text', autocomplete: 'off',
-    placeholder: 'Añadir tarea… ej. «llamar a una familia mañana»',
+    placeholder: 'Añadir una tarea…',
   });
   const add = () => {
     const text = input.value.trim();
