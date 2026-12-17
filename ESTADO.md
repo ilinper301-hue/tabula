@@ -14,6 +14,12 @@ Módulos y estructura: ver `README.md`.
 
 ## Últimos cambios
 
+- **2026-12-17 · Para imprimir en ordenador**. Desde 1000 px, lista y visor con páginas, ampliación,
+  copias y color por encargo. En el visor se marca como impreso por separado. Confirmar las opciones
+  en el diálogo del sistema. Se conserva la selección múltiple y el diseño móvil.
+  `js/views/documentos/queue.js`, `visor.js`, `css/documentos.css` y caché v62. Prueba en Chromium
+  con PDF.js 3.11.174 local (`tests/visor.py`). Pendiente probar con impresora física.
+
 - **2026-12-17 · Bienvenida y diseño**. Solo se abre automáticamente con cuenta si Firebase confirma
   un alta nueva. Se descartan rutas antiguas y al salir se limpia la preferencia de invitado.
   Cambios en `js/sync.js`, `js/app.js` y vistas de entrada y bienvenida. Pruebas con Firebase simulado

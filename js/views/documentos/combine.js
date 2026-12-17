@@ -112,7 +112,7 @@ export function openCombineSheet(ids, { onPrinted } = {}) {
 async function pdfPages(blob, urls) {
   let lib;
   try { lib = await loadPdfJs(); } catch { throw new Error('Para combinar PDF hace falta conexión la primera vez (se carga el lector de PDF).'); }
-  const task = lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) });
+  const task = lib.getDocument({ isEvalSupported: false, data: new Uint8Array(await blob.arrayBuffer()) });
   const pdf = await task.promise;
   const out = [];
   try {

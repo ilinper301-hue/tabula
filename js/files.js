@@ -225,7 +225,7 @@ export async function makeThumbnail(blob, tipo, width = 240) {
     }
     if (tipo === 'application/pdf') {
       const lib = await loadPdfJs();
-      const pdf = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+      const pdf = await lib.getDocument({ isEvalSupported: false, data: new Uint8Array(await blob.arrayBuffer()) }).promise;
       const page = await pdf.getPage(1);
       const vp0 = page.getViewport({ scale: 1 });
       const vp = page.getViewport({ scale: width / vp0.width });

@@ -1,4 +1,5 @@
 // Tabula · Documentos · pestaña «Para imprimir» (cola de impresión)
+import { printPanel } from './visor.js';
 import { store } from '../../store.js';
 import { h, icon, toast, todayISO } from '../../ui.js';
 import { queueSections, dueNow, sheetsCount, canPrint, toggleOrdered } from '../../documents.js';
@@ -25,6 +26,15 @@ export function liveQueue() {
 export function mountQueue(ctx) {
   const root = h('div', { class: 'dc-queue' });
   let busy = false;
+  const wide = matchMedia('(min-width: 1000px)');
+  const panel = printPanel(ctx.onOpen, markOne);
+  let current = null;
+
+  function markOne(it) {
+    current = null;
+    markPrinted(it);
+    toast('Marcado como impreso', { label: 'Deshacer', run: () => backToPending(it) });
+  }
 
   // ---------- Selección (pulsación larga o «⋯ → Seleccionar»), como en la biblioteca ----------
   // Se guardan los elementos de la cola en el orden de los toques (= orden de impresión).
@@ -164,7 +174,7 @@ export function mountQueue(ctx) {
       '-',
       { icon: 'trash', label: 'Quitar de la cola', danger: true, run: () => removeItemWithUndo(it) },
     ] : [
-      { icon: 'check', label: 'Marcar como impreso', run: () => { markPrinted(it); toast('Marcado como impreso', { label: 'Deshacer', run: () => backToPending(it) }); } },
+      { icon: 'check', label: 'Marcar como impreso', run: () => markOne(it) },
       { icon: 'edit', label: 'Editar', desc: 'Fecha, copias, grupo…', run: () => openScheduleSheet({ itemId: it.id }) },
       '-',
       { icon: 'trash', label: 'Quitar de la cola', danger: true, run: () => removeItemWithUndo(it) },
@@ -185,11 +195,14 @@ export function mountQueue(ctx) {
     const card = h('li', { class: `dc-card dc-qcard${printed ? ' is-done' : ''}${pos >= 0 ? ' is-sel' : ''}` },
       h('button', {
         type: 'button', class: 'dc-card-open', dataset: { key: `title-${it.id}` },
-        'aria-label': sel ? `${pos >= 0 ? `Quitar de la selección (n.º ${pos + 1})` : 'Seleccionar'}: ${doc.titulo}` : `Ver la ficha de ${doc.titulo}`,
+        'aria-label': sel ? `${pos >= 0 ? `Quitar de la selección (n.º ${pos + 1})` : 'Seleccionar'}: ${doc.titulo}` : wide.matches ? `Vista previa de ${doc.titulo}` : `Ver la ficha de ${doc.titulo}`,
+        'aria-current': !sel && wide.matches && current === it.id ? 'true' : null,
         'aria-pressed': sel ? String(pos >= 0) : null,
         onclick: () => {
           if (suppressClick) { suppressClick = false; return; }
-          if (sel) toggleSel(it); else ctx.onOpen(doc.id);
+          if (sel) toggleSel(it);
+          else if (wide.matches) { current = it.id; paint(); }
+          else ctx.onOpen(doc.id);
         },
       },
         thumb(doc),
@@ -228,6 +241,11 @@ export function mountQueue(ctx) {
     const cola = liveQueue();
     const today = todayISO();
     const sec = queueSections(cola, today, lectivo());
+    const visible = Object.values(sec).flat();
+    const selected = wide.matches && !sel && (visible.find(i => i.id === current) || visible[0]);
+    if (selected) current = selected.id;
+    panel.show(selected, selected && byId[selected.documentoId]);
+    el.classList.toggle('dv-split', !!selected);
     const due = dueNow(cola, today);
     const pendientes = cola.filter((i) => i.estado !== 'impreso');
     const dueSheets = sheetsCount(due, byId);
@@ -289,12 +307,13 @@ export function mountQueue(ctx) {
   document.addEventListener('keydown', onKey);
 
   const repaint = () => { if (sel) { const live = new Set(liveQueue().map((i) => i.id)); sel = sel.filter((id) => live.has(id)); } paint(); paintSel(); };
-  const el = h('div', { class: 'dc-queue-wrap' }, root, selBar);
+  const el = h('div', { class: 'dc-queue-wrap' }, root, panel.el, selBar);
+  wide.addEventListener('change', paint);
   paint();
   const unsub = ['impresiones', 'documentos', 'groups'].map((c) => store.subscribe(c, repaint));
   return {
     el,
     select: () => { if (liveQueue().length) setSelecting(true, { focus: true }); else toast('No hay documentos en la cola'); },
-    destroy: () => { unsub.forEach((u) => u()); document.removeEventListener('keydown', onKey); },
+    destroy: () => { panel.show(null); wide.removeEventListener('change', paint); unsub.forEach((u) => u()); document.removeEventListener('keydown', onKey); },
   };
 }
